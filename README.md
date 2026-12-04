@@ -261,7 +261,7 @@ This lab supports preparation for:
 - **Scenarios Completed:** 7
 - **Systems Compromised:** 2/2 targets (100%)
 - **Screenshots:** 57+
-- **Documentation Pages:** 9
+- **Documentation Pages:** 10
 - **PCAP Files:** 1
 
 ## 📦 Evidence Files
