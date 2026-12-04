@@ -6,7 +6,7 @@ A complete virtual penetration testing lab built from scratch for hands-on secur
 
 ## 📋 Overview
 
-Virtual cybersecurity lab environment designed for offensive security practice, defensive monitoring, and incident response training. Built using VMware Workstation Pro on EndeavourOS Linux with isolated network segmentation for safe exploitation scenarios.
+Built using VMware Workstation Pro on EndeavourOS Linux with NAT isolation from the host network (internally a single flat subnet, not segmented).
 
 ## 🏗️ Architecture
 
@@ -91,8 +91,8 @@ Virtual cybersecurity lab environment designed for offensive security practice, 
 **Objective:** Extract and crack Kerberos service tickets from Active Directory
 
 **Attack Chain:**
-- Setup: Created service account (sqlsvc) with SPN
-- Ticket Extraction: `impacket-GetUserSPNs` to request Kerberos tickets
+- Setup: Service account (sqlsvc) created with SPN, added to Domain Admins
+- Ticket Extraction: impacket-GetUserSPNs, executed as jsmith — an ordinary domain user with no special rights
 - Password Cracking: Hashcat with rockyou.txt wordlist
 
 **Result:** ✅ Password cracked — `Password@123`
@@ -109,8 +109,9 @@ Virtual cybersecurity lab environment designed for offensive security practice, 
 **Objective:** Authenticate to Domain Controller using NTLM hash
 
 **Attack Chain:**
-- Hash Extraction: `impacket-secretsdump` dumped all domain hashes
-- Authentication: `crackmapexec` used hash without knowing password
+- Privilege Use: cracked sqlsvc password used to authenticate (sqlsvc is a Domain Admin)
+- Domain Dump (DCSync — T1003.006): impacket-secretsdump via DRSUAPI replication, dumped all domain hashes
+- Authentication: crackmapexec used the Administrator hash without knowing the password
 
 **Result:** ✅ Pwn3d! — Full domain compromise
 
@@ -127,11 +128,12 @@ Virtual cybersecurity lab environment designed for offensive security practice, 
 
 **Attack Chain:**
 - SIEM Setup: Splunk Universal Forwarder on all domain machines
-- Detection: Kerberoasting via Event ID 4769
-- Detection: Pass-the-Hash via Event ID 4624 (Logon Type 3, NTLM)
+- Detection: Kerberoasting via Event ID 4769 (RC4-filtered)
+- Detection: DCSync via Event ID 4662 (allowlist rule)
+- Detection: Pass-the-Hash via Event ID 4624 (false positive found and corrected)
 - Dashboard: SOC Detection Dashboard with real-time alerts
 
-**Result:** ✅ Both attacks detected — 100% detection rate
+**Result:** ✅ Three detection rules built and validated against normal traffic
 
 **Tools:** Splunk Enterprise, Splunk Universal Forwarder, impacket, crackmapexec
 
@@ -145,13 +147,13 @@ Virtual cybersecurity lab environment designed for offensive security practice, 
 **Objective:** Simulate a full domain compromise and conduct forensic investigation
 
 **IR Chain:**
-- Attack Simulation: Kerberoasting + Pass-the-Hash on lab.local domain
-- Splunk Analysis: Event ID 4769 (Kerberoasting) + 4624 (Pass-the-Hash)
+- Attack Simulation: Kerberoasting + DCSync + Pass-the-Hash on lab.local domain
+- Splunk Analysis: Event ID 4769 (Kerberoasting) + 4662 (DCSync) + 4624 (Pass-the-Hash)
 - Wireshark Analysis: NTLMSSP traffic capture and analysis
 - IR Report: Full incident timeline and containment steps
 - IR Playbook: Built response playbook for AD compromise
 
-**Result:** ✅ Full forensic investigation completed — 100% detection rate
+**Result:** ✅ Full forensic investigation completed
 
 **Tools:** Splunk, Wireshark, impacket, crackmapexec
 
@@ -179,7 +181,7 @@ Virtual cybersecurity lab environment designed for offensive security practice, 
 - Linux administration (Arch/Debian-based)
 - Windows 10 configuration
 - VMware virtualization
-- Network segmentation (NAT)
+- NAT-based network isolation
 
 **OPSEC Implementation:**
 - MAC address randomization
