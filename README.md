@@ -260,7 +260,7 @@ This lab supports preparation for:
 - **VMs Deployed:** 7
 - **Scenarios Completed:** 7
 - **Systems Compromised:** 2/2 targets (100%)
-- **Screenshots:** 57
+- **Screenshots:** 57+
 - **Documentation Pages:** 9
 - **PCAP Files:** 1
 
