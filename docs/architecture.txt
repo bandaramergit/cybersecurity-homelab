@@ -49,7 +49,7 @@ Domain Users:
 - jsmith (John Smith) - standard user
 - sjones (Sarah Jones) - standard user
 - mbrown (Mike Brown) - standard user
-- sqlsvc (SQL Service) - service account with SPN
+- sqlsvc (SQL Service) - service account with SPN, member of Domain Admins
 
 Domain Computers:
 - DC01 (192.168.161.10) - Domain Controller
@@ -74,12 +74,13 @@ Data Sources (Splunk Universal Forwarder):
 - WIN10-PC3 (192.168.161.133) — Security, System, Application logs
 
 Detection Rules:
-- Kerberoasting Detection (Event ID 4769)
-- Pass-the-Hash Detection (Event ID 4624, Logon Type 3, NTLM)
+- Kerberoasting Detection (Event ID 4769, RC4 etype 0x17 filter)
+- Pass-the-Hash Detection (Event ID 4624, Logon Type 3, NTLM, false-positive corrected)
+- DCSync Detection (Event ID 4662, replication-rights GUID allowlist)
 
 Dashboard:
-- SOC Detection Dashboard — AD Attacks
-- Panels: Kerberoasting Detection, Pass-the-Hash Detection, Security Events Last 24h
+- SOC Detection Dashboard v2 — AD Attacks (Validated)
+- Panels: Kerberoasting Detection (RC4-filtered), Pass-the-Hash Detection (FP-corrected), DCSync Detection (Allowlist), Total Classified Alerts
 
 Scenarios Completed:
 - Scenario 6: SIEM Deployment & Attack Detection
@@ -99,7 +100,7 @@ Tools Used:
 - crackmapexec — Pass-the-Hash simulation
 
 Evidence Collected:
-- Splunk logs: Event ID 4769, 4624, 4648, 4688
+- Splunk logs: Event ID 4769, 4624, 4648, 4662, 4688
 - Wireshark PCAP: phase4-ir-capture.pcap
 - IR Report: docs/scenarios/scenario-7.txt
 - IR Playbook: docs/ir-playbook.txt
