@@ -1,6 +1,6 @@
 === Incident Response Playbook ===
-=== Active Directory Compromise — Kerberoasting & Pass-the-Hash ===
-Version: 1.0
+=== Active Directory Compromise — Kerberoasting, DCSync & Pass-the-Hash ===
+Version: 2.0
 Date: 2026-10-16
 Author: Bandar Amer
 
@@ -14,7 +14,16 @@ Kerberoasting:
 - RC4 encryption type (0x17) in ticket requests
 - Splunk Query:
   index=main EventCode=4769 Service_Name="sqlsvc"
+  | search Ticket_Encryption_Type=0x17
   | stats count by Account_Name, Service_Name, Client_Address
+
+DCSync:
+- Event ID 4662 — Replication-rights GUIDs requested (1131f6aa / 1131f6ad)
+- Requesting account is not a known Domain Controller
+- Splunk Query:
+  index=main EventCode=4662 ("1131f6aa-9c07-11d1-f79f-00c04fc2dcd2" OR "1131f6ad-9c07-11d1-f79f-00c04fc2dcd2")
+  | eval is_known_dc=if(match(Account_Name, "^(DC01\$)$"), "known_dc", "ALERT_unauthorized_replication_request")
+  | stats count by Account_Name, is_known_dc
 
 Pass-the-Hash:
 - Event ID 4624 — NTLM Logon Type 3 from unexpected source
@@ -23,6 +32,7 @@ Pass-the-Hash:
 - Splunk Query:
   index=main EventCode=4624 Logon_Type=3
   | search Authentication_Package="NTLM"
+  | eval Account_Name=mvindex(Account_Name, -1)
   | stats count by Account_Name, Source_Network_Address
 
 Network Indicators (Wireshark):
@@ -36,6 +46,7 @@ Step 1: Confirm the attack
 - Verify Event ID 4769 with sqlsvc or other service accounts
 - Confirm source IP is not a legitimate domain system
 - Check if hash was cracked (look for subsequent logons)
+- Check Event ID 4662 for replication-rights requests from non-DC accounts (DCSync)
 
 Step 2: Determine scope
 - Which accounts were targeted?
@@ -45,7 +56,7 @@ Step 2: Determine scope
 
 Step 3: Assign severity
 - Kerberoasting only = HIGH
-- Kerberoasting + credential dump = CRITICAL
+- Kerberoasting + DCSync or other credential dump = CRITICAL
 - Full domain compromise = CRITICAL
 
 === PHASE 3: CONTAINMENT ===
@@ -97,23 +108,26 @@ Technical Controls to Implement:
 5. Credential Guard on all domain systems
 6. NTLM restrictions — force Kerberos where possible
 7. Network segmentation — isolate attack platforms
+8. Restrict Domain Admins membership; tier privileged accounts away from service accounts
+9. Restrict replication rights (Get-Changes / Get-Changes-All) to Domain Controllers only
 
 Detection Controls to Implement:
-1. Splunk alert on Event ID 4769 for service accounts
+1. Splunk alert on Event ID 4769 for service accounts (RC4 etype 0x17 filter)
 2. Splunk alert on NTLM Logon Type 3 from non-domain IPs
-3. Wireshark/Zeek continuous monitoring on domain traffic
-4. Baseline normal authentication patterns
+3. Splunk alert on Event ID 4662 replication-rights requests from non-DC accounts (DCSync)
+4. Wireshark/Zeek continuous monitoring on domain traffic
+5. Baseline normal authentication patterns
 
 === EVIDENCE CHECKLIST ===
 [ ] Splunk logs exported
 [ ] Wireshark PCAP saved (phase4-ir-capture.pcap)
-[ ] Event IDs documented (4769, 4624, 4648, 4688)
+[ ] Event IDs documented (4769, 4624, 4648, 4662, 4688)
 [ ] Timeline of attack documented
 [ ] Affected accounts listed
 [ ] MITRE ATT&CK techniques mapped
 
 === MITRE ATT&CK REFERENCE ===
 T1558.003 — Kerberoasting
-T1003.002 — Credential Dumping (SAM)
+T1003.006 — OS Credential Dumping (DCSync via DRSUAPI)
 T1550.002 — Pass-the-Hash
 T1078 — Valid Accounts (used for initial access)
