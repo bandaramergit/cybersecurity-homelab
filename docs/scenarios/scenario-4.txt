@@ -5,8 +5,7 @@ Objective: Extract and crack Kerberos service tickets from Active Directory
 Target Information:
 - Domain: lab.local
 - DC: DC01 (192.168.161.10)
-- Target Account: sqlsvc (MSSQLSvc/dc01.lab.local:1433)
-
+- Target Account: sqlsvc (MSSQLSvc/dc01.lab.local:1433), member of Domain Admins
 Attack Platform:
 - IP: 192.168.161.128
 - OS: Kali Linux
@@ -35,4 +34,4 @@ Key Findings:
 Recommendations:
 - Use strong passwords (25+ chars) for service accounts
 - Enable Kerberos logging in Event Viewer
-- Monitor Event ID 4769 in SIEM
+- Monitor Event ID 4769 in SIEM, filtered to RC4 encryption type (0x17) for high-fidelity alerts
